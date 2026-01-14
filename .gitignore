@@ -1,0 +1,14 @@
+.next/
+node_modules/
+dist/
+.env.local
+.env.local.backup
+*.log
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.turbo/
+coverage/

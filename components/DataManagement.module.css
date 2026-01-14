@@ -1,0 +1,487 @@
+.container {
+  flex: 1;
+  padding: 24px;
+  background: #0f172a;
+  overflow-y: auto;
+}
+
+.header {
+  margin-bottom: 32px;
+}
+
+.header h1 {
+  margin: 0 0 8px 0;
+  font-size: 32px;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+.card {
+  background: #1e293b;
+  border-radius: 12px;
+  border: 1px solid #334155;
+  padding: 20px;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.card h2 {
+  margin: 0 0 16px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #f1f5f9;
+}
+
+.card h3 {
+  margin: 16px 0 12px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.description {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+.successCard {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid #064e3b;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 24px;
+  color: #10b981;
+  font-size: 14px;
+}
+
+.errorCard {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid #7f1d1d;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 24px;
+}
+
+.errorCard h3 {
+  margin: 0 0 8px 0;
+  color: #fca5a5;
+  font-size: 16px;
+}
+
+.errorCard p {
+  margin: 0;
+  color: #f87171;
+  font-size: 14px;
+}
+
+.addPairForm {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.deletePairForm {
+  display: flex;
+  gap: 12px;
+}
+
+.input,
+.select {
+  padding: 10px 12px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  background: #0f172a;
+  color: #f1f5f9;
+  transition: all 0.2s ease;
+  flex: 1;
+}
+
+.input:focus,
+.select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.buttonPrimary,
+.buttonSecondary,
+.buttonDanger {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.buttonPrimary {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: #fff;
+}
+
+.buttonPrimary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+.buttonSecondary {
+  background: #334155;
+  color: #f1f5f9;
+}
+
+.buttonSecondary:hover:not(:disabled) {
+  background: #475569;
+}
+
+.buttonDanger {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: #fff;
+}
+
+.buttonDanger:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
+.buttonPrimary:disabled,
+.buttonSecondary:disabled,
+.buttonDanger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.currentPairs {
+  padding-top: 16px;
+  border-top: 1px solid #334155;
+}
+
+.pairTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pairTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  background: #0f172a;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #60a5fa;
+  font-family: "Monaco", "Courier New", monospace;
+}
+
+.symbolSelector {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.symbolSelector label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.dataStats {
+  margin-top: 20px;
+}
+
+.statsTable {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+.statsTable thead {
+  background: #0f172a;
+  border-bottom: 2px solid #334155;
+}
+
+.statsTable th {
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.statsTable td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #334155;
+  color: #cbd5e1;
+}
+
+.statsTable tbody tr:hover {
+  background: #0f172a;
+}
+
+.progressBar {
+  position: relative;
+  width: 100%;
+  height: 24px;
+  background: #334155;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b 0%, #eab308 100%);
+  transition: width 0.3s ease;
+}
+
+.progressFill.complete {
+  background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+}
+
+.progressText {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  background: rgba(251, 146, 60, 0.1);
+  border: 1px solid #7c2d12;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fb923c;
+}
+
+.statusBadge.sufficient {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: #064e3b;
+  color: #10b981;
+}
+
+.dataActions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: 16px;
+  }
+
+  .header h1 {
+    font-size: 24px;
+  }
+
+  .addPairForm,
+  .deletePairForm {
+    flex-direction: column;
+  }
+
+  .symbolSelector {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dataActions {
+    flex-direction: column;
+  }
+
+  .statsTable {
+    font-size: 12px;
+  }
+
+  .statsTable th,
+  .statsTable td {
+    padding: 8px 12px;
+  }
+}
+
+/* Continuous Ingestion Styles */
+.ingestionStatus {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  background: #0f172a;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  border: 1px solid #1e293b;
+}
+
+.statusHeader {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #334155;
+}
+
+.statusHeader h3 {
+  margin: 0 0 8px 0;
+  color: #10b981;
+  font-size: 16px;
+}
+
+.statusHeader p {
+  margin: 0;
+  font-size: 14px;
+  color: #cbd5e1;
+}
+
+.statusGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+}
+
+.statusItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  background: #1e293b;
+  border-radius: 6px;
+  border: 1px solid #334155;
+}
+
+.statusLabel {
+  font-size: 12px;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.statusValue {
+  font-size: 20px;
+  font-weight: 700;
+  color: #22d3ee;
+}
+
+.statusDetails {
+  padding: 12px;
+  background: #1e293b;
+  border-radius: 6px;
+  border: 1px solid #334155;
+}
+
+.statusDetails h4 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  color: #cbd5e1;
+}
+
+.jobItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  margin-bottom: 8px;
+  background: #1e293b;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.jobHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.symbol {
+  font-weight: 600;
+  color: #f1f5f9;
+  display: flex;
+  align-items: center;
+}
+
+.candleCount {
+  font-size: 12px;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+.message {
+  margin: 0;
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+.timeframesProgress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tfBadge {
+  display: inline-block;
+  padding: 4px 8px;
+  background: #0f172a;
+  border-radius: 4px;
+  font-size: 11px;
+  color: #cbd5e1;
+  border: 1px solid #334155;
+}
+
+.statusBadge {
+  display: inline-block;
+  padding: 4px 8px;
+  background: rgba(16, 185, 129, 0.1);
+  border-radius: 4px;
+  font-size: 11px;
+  color: #10b981;
+  border: 1px solid #064e3b;
+  white-space: nowrap;
+}
+
+.timestamp {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+  text-align: right;
+}
+
+.ingestionActions {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.note {
+  padding: 12px;
+  background: #0f172a;
+  border-left: 3px solid #3b82f6;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.note strong {
+  color: #3b82f6;
+}

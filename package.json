@@ -1,0 +1,25 @@
+{
+  "name": "market-analysis-nextjs-supabase",
+  "version": "1.0.0",
+  "description": "Market Analysis Dashboard with NextJS and Supabase",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.38.0",
+    "axios": "^1.6.0",
+    "classnames": "^2.3.2",
+    "next": "^14.0.0",
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0",
+    "recharts": "^2.10.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.8",
+    "eslint": "^8.50.0",
+    "eslint-config-next": "^14.0.0"
+  }
+}
