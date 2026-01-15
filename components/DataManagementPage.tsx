@@ -452,54 +452,56 @@ export function DataManagementPage({ onClose }: DataManagementPageProps) {
           <div className={styles.dataStats}>
             <h3>{selectedSymbol} - Data Overview</h3>
 
-            <table className={styles.statsTable}>
-              <thead>
-                <tr>
-                  <th>Timeframe</th>
-                  <th>Candles</th>
-                  <th>Required</th>
-                  <th>Progress</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(dataStats.timeframes).map(([tf, stat]) => (
-                  <tr key={tf}>
-                    <td>
-                      <strong>{tf}</strong>
-                    </td>
-                    <td>{formatNumber(stat.candle_count)}</td>
-                    <td>{formatNumber(stat.required_count)}</td>
-                    <td>
-                      <div className={styles.progressBar}>
-                        <div
-                          className={`${styles.progressFill} ${
-                            stat.is_sufficient ? styles.complete : ""
-                          }`}
-                          style={{
-                            width: `${Math.min(stat.progress_percent, 100)}%`,
-                          }}
-                        ></div>
-                        <span className={styles.progressText}>
-                          {stat.progress_percent.toFixed(1)}%
-                        </span>
-                      </div>
-                    </td>
-                    <td>
-                      <span
-                        className={`${styles.statusBadge} ${
-                          stat.is_sufficient ? styles.sufficient : ""
-                        }`}
-                      >
-                        {stat.is_sufficient
-                          ? "✅ Sufficient"
-                          : "⏳ Insufficient"}
-                      </span>
-                    </td>
+            <div className={styles.tableWrapper}>
+              <table className={styles.statsTable}>
+                <thead>
+                  <tr>
+                    <th>Timeframe</th>
+                    <th>Candles</th>
+                    <th>Required</th>
+                    <th>Progress</th>
+                    <th>Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {Object.entries(dataStats.timeframes).map(([tf, stat]) => (
+                    <tr key={tf}>
+                      <td>
+                        <strong>{tf}</strong>
+                      </td>
+                      <td>{formatNumber(stat.candle_count)}</td>
+                      <td>{formatNumber(stat.required_count)}</td>
+                      <td>
+                        <div className={styles.progressBar}>
+                          <div
+                            className={`${styles.progressFill} ${
+                              stat.is_sufficient ? styles.complete : ""
+                            }`}
+                            style={{
+                              width: `${Math.min(stat.progress_percent, 100)}%`,
+                            }}
+                          ></div>
+                          <span className={styles.progressText}>
+                            {stat.progress_percent.toFixed(1)}%
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        <span
+                          className={`${styles.statusBadge} ${
+                            stat.is_sufficient ? styles.sufficient : ""
+                          }`}
+                        >
+                          {stat.is_sufficient
+                            ? "✅ Sufficient"
+                            : "⏳ Insufficient"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
             <div className={styles.dataActions}>
               <button

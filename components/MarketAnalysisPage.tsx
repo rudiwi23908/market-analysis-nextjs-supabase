@@ -572,7 +572,7 @@ export function MarketAnalysisPage({ onClose }: MarketAnalysisPageProps) {
         <div className={styles.infoCard}>
           <h3>ℹ️ Select a Symbol</h3>
           <p>
-            Please select a trading pair and timeframe, then click "Analyze" to
+            Please select a trading pair and timeframe, then click &quot;Analyze&quot; to
             view market analysis.
           </p>
         </div>
