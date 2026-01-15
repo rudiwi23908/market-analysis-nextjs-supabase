@@ -48,83 +48,95 @@ export async function POST(
     let totalInserted = 0;
     const results: any = {};
 
-    // Fetch and insert candles for each timeframe
-    for (const tf of timeframes) {
-      try {
-        // Get required count for this timeframe
-        const requiredCounts: Record<string, number> = {
-          "1m": 500,
-          "5m": 300,
-          "15m": 200,
-          "30m": 150,
-        };
+    // Parallelize processing for all timeframes
+    await Promise.all(
+      timeframes.map(async (tf) => {
+        try {
+          // Get required count for this timeframe
+          const requiredCounts: Record<string, number> = {
+            "1m": 500,
+            "5m": 300,
+            "15m": 200,
+            "30m": 150,
+          };
 
-        const required = requiredCounts[tf] || 100;
+          const required = requiredCounts[tf] || 100;
 
-        // Fetch from Binance - fetch strictly required count
-        // User requested to trim excess data ("kan jika kelebihan yang lama dipotong bro")
-        const klines = await fetchBinanceKlines(
-          symbol,
-          tf,
-          required
-        );
+          // Fetch from Binance - fetch strictly required count
+          const klines = await fetchBinanceKlines(symbol, tf, required);
 
-        // Transform to our format
-        const candles = klines.map((k: any) => ({
-          symbol,
-          timeframe: tf,
-          open_time: k[0],
-          close_time: k[6],
-          open: parseFloat(k[1]),
-          high: parseFloat(k[2]),
-          low: parseFloat(k[3]),
-          close: parseFloat(k[4]),
-          volume: parseFloat(k[5]),
-          quote_asset_volume: parseFloat(k[7]),
-          number_of_trades: k[8],
-          taker_buy_base_asset_volume: parseFloat(k[9]),
-          taker_buy_quote_asset_volume: parseFloat(k[10]),
-        }));
+          // Transform to our format
+          const candles = klines.map((k: any) => ({
+            symbol,
+            timeframe: tf,
+            open_time: k[0],
+            close_time: k[6],
+            open: parseFloat(k[1]),
+            high: parseFloat(k[2]),
+            low: parseFloat(k[3]),
+            close: parseFloat(k[4]),
+            volume: parseFloat(k[5]),
+            quote_asset_volume: parseFloat(k[7]),
+            number_of_trades: k[8],
+            taker_buy_base_asset_volume: parseFloat(k[9]),
+            taker_buy_quote_asset_volume: parseFloat(k[10]),
+          }));
 
-        if (candles.length > 0) {
-          // 1. Upsert new candles
-          const { error: upsertError } = await supabase.from("candles").upsert(candles, {
-            onConflict: "symbol,timeframe,open_time",
-            ignoreDuplicates: false,
-          });
+          if (candles.length > 0) {
+            // 1. Upsert new candles
+            const { error: upsertError } = await supabase
+              .from("candles")
+              .upsert(candles, {
+                onConflict: "symbol,timeframe,open_time",
+                ignoreDuplicates: false,
+              });
 
-          if (upsertError) {
-            console.error(`Error inserting ${tf} candles:`, upsertError);
-            results[tf] = { success: false, error: upsertError.message, count: 0 };
-            continue;
+            if (upsertError) {
+              console.error(`Error inserting ${tf} candles:`, upsertError);
+              results[tf] = {
+                success: false,
+                error: upsertError.message,
+                count: 0,
+              };
+              return;
+            }
+
+            // 2. Cleanup old candles (Keep only the latest 'required' set)
+            const oldestKeptTime = candles[0].open_time;
+
+            const { error: deleteError } = await supabase
+              .from("candles")
+              .delete()
+              .eq("symbol", symbol)
+              .eq("timeframe", tf)
+              .lt("open_time", oldestKeptTime);
+
+            if (deleteError) {
+              console.error(
+                `Error cleaning up old ${tf} candles:`,
+                deleteError
+              );
+            }
+
+            totalInserted += candles.length;
+            results[tf] = {
+              success: true,
+              count: candles.length,
+              trimmed: true,
+            };
+          } else {
+            results[tf] = {
+              success: true,
+              count: 0,
+              message: "No data returned from Binance",
+            };
           }
-
-          // 2. Cleanup old candles (Keep only the latest 'required' set)
-          // The fetched candles are the latest N. So we delete anything older than the oldest fetched candle.
-          const oldestKeptTime = candles[0].open_time;
-          
-          const { error: deleteError } = await supabase
-            .from("candles")
-            .delete()
-            .eq("symbol", symbol)
-            .eq("timeframe", tf)
-            .lt("open_time", oldestKeptTime);
-
-          if (deleteError) {
-            console.error(`Error cleaning up old ${tf} candles:`, deleteError);
-          }
-
-          totalInserted += candles.length;
-          results[tf] = { success: true, count: candles.length, trimmed: true };
-        } else {
-             results[tf] = { success: true, count: 0, message: "No data returned from Binance" };
+        } catch (err: any) {
+          console.error(`Error fetching ${tf} data:`, err);
+          results[tf] = { success: false, error: err.message, count: 0 };
         }
-
-      } catch (err: any) {
-        console.error(`Error fetching ${tf} data:`, err);
-        results[tf] = { success: false, error: err.message, count: 0 };
-      }
-    }
+      })
+    );
 
     return NextResponse.json({
       status: "success",
