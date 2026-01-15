@@ -28,8 +28,12 @@ export async function POST(
 ) {
   const { symbol: symbolParam } = await params;
   try {
+    const { searchParams } = new URL(request.url);
+    const specificTimeframe = searchParams.get("timeframe");
+
     const symbol = symbolParam.toUpperCase();
-    const timeframes = ["1m", "5m", "15m", "30m"];
+    // If timeframe param is present, only ingest that one. Otherwise, ingest all (parallel).
+    const timeframes = specificTimeframe ? [specificTimeframe] : ["1m", "5m", "15m", "30m"];
 
     // Check if symbol exists in trading_pairs
     const { data: pair } = await supabase

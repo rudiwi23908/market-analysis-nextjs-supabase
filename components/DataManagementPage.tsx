@@ -150,11 +150,31 @@ export function DataManagementPage({ onClose }: DataManagementPageProps) {
     setIsIngesting(true);
     setError("");
     setSuccess("");
+    
+    // Split ingestion into sequential requests per timeframe to avoid Vercel 10s timeout
+    const timeframes = ["1m", "5m", "15m", "30m"];
+    let anySuccess = false;
 
     try {
-      await axios.post(`${API_BASE_URL}/api/ingest/${selectedSymbol}`);
-      setSuccess(`✅ Ingestion started for ${selectedSymbol}`);
-      setTimeout(() => loadDataStats(), 2000);
+      for (const tf of timeframes) {
+        try {
+          // Tell user what we are doing
+          setSuccess(`⏳ Ingesting ${selectedSymbol} (${tf})...`);
+          
+          await axios.post(`${API_BASE_URL}/api/ingest/${selectedSymbol}?timeframe=${tf}`);
+          anySuccess = true;
+        } catch (tfErr) {
+          console.error(`Failed to ingest ${tf}:`, tfErr);
+          // Continue to next timeframe even if one fails
+        }
+      }
+      
+      if (anySuccess) {
+        setSuccess(`✅ Ingestion completed for ${selectedSymbol}`);
+        setTimeout(() => loadDataStats(), 500);
+      } else {
+         setError("Failed to ingest any data. Check connection.");
+      }
     } catch (err: any) {
       setError(err.response?.data?.detail || "Failed to start ingestion");
     } finally {
