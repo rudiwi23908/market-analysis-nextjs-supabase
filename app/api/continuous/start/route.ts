@@ -9,11 +9,26 @@ import { workerIntervals } from "@/lib/worker-intervals";
 async function fetchAndStoreCandles(
   symbol: string,
   interval: string,
-  limit: number = 100
+  limit: number = 1000
 ) {
   try {
-    // Fetch from Binance
-    const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`;
+    // 1. Determine strict required count
+    // Use the same limits as single-symbol ingestion
+    const requiredCounts: Record<string, number> = {
+      "1m": 500,
+      "5m": 300,
+      "15m": 200,
+      "30m": 150,
+      "1h": 100,
+      "4h": 100,
+      "1d": 100
+    };
+    
+    // Default to limit param if not in map, but prefer strict limit
+    const required = requiredCounts[interval] || limit;
+    
+    // Fetch from Binance - fetch strictly required count
+    const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${required}`;
     const response = await fetch(url);
     
     if (!response.ok) {
@@ -39,23 +54,45 @@ async function fetchAndStoreCandles(
       taker_buy_quote: parseFloat(k[10]),
     }));
 
-    const { error } = await supabase.from("candles").upsert(candles, {
-      onConflict: "symbol,timeframe,open_time",
-      ignoreDuplicates: false,
-    });
+    if (candles.length > 0) {
+      // 1. Upsert new candles
+      const { error } = await supabase.from("candles").upsert(candles, {
+        onConflict: "symbol,timeframe,open_time",
+        ignoreDuplicates: false,
+      });
 
-    if (error) throw error;
+      if (error) throw error;
+      
+      // 2. Prune old data (Rolling Window)
+      // Delete anything older than the oldest candle we just fetched
+      const oldestKeptTime = candles[0].open_time;
+      
+      const { error: pruneError } = await supabase
+        .from("candles")
+        .delete()
+        .eq("symbol", symbol)
+        .eq("timeframe", interval)
+        .lt("open_time", oldestKeptTime);
+        
+      if (pruneError) {
+        console.error(`Error pruning excess data for ${symbol} ${interval}:`, pruneError);
+      }
+    }
 
     // Update in-memory state
     const currentState = ingestionState.getState();
-    if (currentState?.progress[symbol]) {
+    // Force initialize state if null (happens on server restart/cold start if works persist but state lost)
+    if (!currentState) {
+       // Only logs, state will be refreshed on next start API call
+       console.log("No active ingestion state found, skipping UI update"); 
+    } else if (currentState.progress[symbol]) {
       const existingCount = currentState.progress[symbol].candles_count || 0;
       const existingTfProgress = currentState.progress[symbol].timeframes_progress || {};
       
       ingestionState.updateSymbolProgress(
         symbol,
         "running",
-        `Active - fetching data`,
+        `Running - ${interval} updated`, // Clearer status message
         existingCount + candles.length,
         {
           ...existingTfProgress,
@@ -102,30 +139,66 @@ async function fetchAndStoreCandles(
 }
 
 /**
- * Start background worker for a symbol
+ * Get optimal fetch interval in milliseconds for a timeframe
  */
-function startWorker(symbol: string, timeframes: string[]) {
-  const workerId = symbol;
+function getFetchInterval(timeframe: string): number {
+  const intervals: Record<string, number> = {
+    '1m': 2 * 60 * 1000,      // Every 2 minutes
+    '5m': 5 * 60 * 1000,      // Every 5 minutes
+    '15m': 15 * 60 * 1000,    // Every 15 minutes
+    '30m': 30 * 60 * 1000,    // Every 30 minutes
+    '1h': 60 * 60 * 1000,     // Every hour
+    '4h': 4 * 60 * 60 * 1000, // Every 4 hours
+    '1d': 24 * 60 * 60 * 1000 // Every day
+  };
+  return intervals[timeframe] || 60 * 1000; // Default 1 minute
+}
+
+/**
+ * Get fetch limit for continuous updates (smaller for frequent updates)
+ */
+function getContinuousFetchLimit(timeframe: string): number {
+  const limits: Record<string, number> = {
+    '1m': 10,   // Fetch 10 newest candles every 2 min
+    '5m': 10,   // Fetch 10 newest candles every 5 min
+    '15m': 20,  // Fetch 20 newest candles every 15 min
+    '30m': 20,  // Fetch 20 newest candles every 30 min
+    '1h': 50,   // Fetch 50 newest candles every hour
+    '4h': 50,   // Fetch 50 newest candles every 4 hours
+    '1d': 50    // Fetch 50 newest candles every day
+  };
+  return limits[timeframe] || 50;
+}
+
+/**
+ * Start background worker for a symbol+timeframe pair
+ */
+function startWorker(symbol: string, timeframe: string) {
+  const workerId = `${symbol}_${timeframe}`;
   
   // Stop existing worker if any
   if (workerIntervals.has(workerId)) {
     clearInterval(workerIntervals.get(workerId)!);
   }
 
-  // Fetch immediately
-  Promise.all(
-    timeframes.map((tf) => fetchAndStoreCandles(symbol, tf, 50))
-  );
+  // Initial backfill: Fetch 1000 candles for historical data
+  console.log(`[${new Date().toISOString()}] 🔄 Initial backfill for ${symbol} ${timeframe} (1000 candles)...`);
+  fetchAndStoreCandles(symbol, timeframe, 1000);
 
-  // Then fetch every 60 seconds
+  // Get optimal interval for this timeframe
+  const fetchIntervalMs = getFetchInterval(timeframe);
+  const continuousLimit = getContinuousFetchLimit(timeframe);
+
+  // Then fetch continuously at optimal interval
   const intervalId = setInterval(() => {
-    Promise.all(
-      timeframes.map((tf) => fetchAndStoreCandles(symbol, tf, 50))
-    );
-  }, 60000); // 60 seconds
+    fetchAndStoreCandles(symbol, timeframe, continuousLimit);
+  }, fetchIntervalMs);
 
   workerIntervals.set(workerId, intervalId);
-  console.log(`[${new Date().toISOString()}] 🚀 Started worker for ${symbol}`);
+  console.log(
+    `[${new Date().toISOString()}] 🚀 Started worker for ${symbol} ${timeframe} ` +
+    `(fetch ${continuousLimit} candles every ${fetchIntervalMs / 1000}s)`
+  );
 }
 
 /**
@@ -176,24 +249,27 @@ export async function POST(request: Request) {
       }
     }
 
-    // Start background workers for each symbol
+    // Start background workers for each symbol+timeframe combination
+    let totalWorkers = 0;
     for (const symbol of symbols) {
-      startWorker(symbol, tfList);
+      for (const tf of tfList) {
+        startWorker(symbol, tf);
+        totalWorkers++;
+      }
     }
 
     console.log(
-      `[${new Date().toISOString()}] 🎯 Started continuous ingestion for ${symbols.length} symbol(s)`
+      `[${new Date().toISOString()}] 🎯 Started continuous ingestion: ${symbols.length} symbol(s) × ${tfList.length} timeframes = ${totalWorkers} workers`
     );
 
     return NextResponse.json({
       status: "started",
-      message: `✅ Continuous ingestion started for ${symbols.length} symbol${
-        symbols.length > 1 ? "s" : ""
-      }`,
+      message: `✅ Continuous ingestion started for ${symbols.length} symbol(s) with ${tfList.length} timeframe(s)`,
       symbols,
       timeframes: tfList,
+      total_workers: totalWorkers,
       data: initialState,
-      note: "Background workers will fetch data every 60 seconds",
+      note: "Background workers running with optimized intervals per timeframe. Initial backfill of 1000 candles in progress.",
     });
   } catch (error: any) {
     console.error("Error starting continuous ingestion:", error);

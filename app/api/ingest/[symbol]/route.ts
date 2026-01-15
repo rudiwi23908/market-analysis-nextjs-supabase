@@ -60,11 +60,12 @@ export async function POST(
 
         const required = requiredCounts[tf] || 100;
 
-        // Fetch from Binance - fetch more than required to be safe
+        // Fetch from Binance - fetch strictly required count
+        // User requested to trim excess data ("kan jika kelebihan yang lama dipotong bro")
         const klines = await fetchBinanceKlines(
           symbol,
           tf,
-          Math.min(required * 3, 1500)
+          required
         );
 
         // Transform to our format
@@ -84,19 +85,40 @@ export async function POST(
           taker_buy_quote_asset_volume: parseFloat(k[10]),
         }));
 
-        // Upsert to Supabase (insert or update on conflict)
-        const { data, error } = await supabase.from("candles").upsert(candles, {
-          onConflict: "symbol,timeframe,open_time",
-          ignoreDuplicates: false,
-        });
+        if (candles.length > 0) {
+          // 1. Upsert new candles
+          const { error: upsertError } = await supabase.from("candles").upsert(candles, {
+            onConflict: "symbol,timeframe,open_time",
+            ignoreDuplicates: false,
+          });
 
-        if (error) {
-          console.error(`Error inserting ${tf} candles:`, error);
-          results[tf] = { success: false, error: error.message, count: 0 };
-        } else {
+          if (upsertError) {
+            console.error(`Error inserting ${tf} candles:`, upsertError);
+            results[tf] = { success: false, error: upsertError.message, count: 0 };
+            continue;
+          }
+
+          // 2. Cleanup old candles (Keep only the latest 'required' set)
+          // The fetched candles are the latest N. So we delete anything older than the oldest fetched candle.
+          const oldestKeptTime = candles[0].open_time;
+          
+          const { error: deleteError } = await supabase
+            .from("candles")
+            .delete()
+            .eq("symbol", symbol)
+            .eq("timeframe", tf)
+            .lt("open_time", oldestKeptTime);
+
+          if (deleteError) {
+            console.error(`Error cleaning up old ${tf} candles:`, deleteError);
+          }
+
           totalInserted += candles.length;
-          results[tf] = { success: true, count: candles.length };
+          results[tf] = { success: true, count: candles.length, trimmed: true };
+        } else {
+             results[tf] = { success: true, count: 0, message: "No data returned from Binance" };
         }
+
       } catch (err: any) {
         console.error(`Error fetching ${tf} data:`, err);
         results[tf] = { success: false, error: err.message, count: 0 };

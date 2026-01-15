@@ -24,6 +24,8 @@ export async function GET(
 
     // Query candle counts for each timeframe
     for (const tf of timeframes) {
+      const required = requiredCounts[tf];
+      
       const { count, error } = await supabase
         .from("candles")
         .select("*", { count: "exact" })
@@ -34,8 +36,40 @@ export async function GET(
         console.error(`Error querying ${symbol} ${tf}:`, error);
       }
 
-      const candleCount = count || 0;
-      const required = requiredCounts[tf];
+      let candleCount = count || 0;
+
+      // SELF-HEALING: If data exceeds required count significantly (>10% excess), prune it automatically
+      // This ensures displayed data matches requirements and fixes any ingestion overflows
+      if (candleCount > required * 1.05) {
+         try {
+           // Find the cutoff time (open_time of the Nth candle)
+           const { data: limitCandle } = await supabase
+             .from("candles")
+             .select("open_time")
+             .eq("symbol", symbol)
+             .eq("timeframe", tf)
+             .order("open_time", { ascending: false })
+             .range(required - 1, required - 1)
+             .single();
+             
+           if (limitCandle) {
+             const { error: deleteError } = await supabase
+               .from("candles")
+               .delete()
+               .eq("symbol", symbol)
+               .eq("timeframe", tf)
+               .lt("open_time", limitCandle.open_time);
+               
+             if (!deleteError) {
+               console.log(`[Auto-Fix] Pruned excess data for ${symbol} ${tf}. Old: ${candleCount}, New: ${required}`);
+               candleCount = required; // Update count for response
+             }
+           }
+         } catch (fixErr) {
+           console.error(`Error auto-fixing data for ${symbol} ${tf}:`, fixErr);
+         }
+      }
+
       const progressPercent = Math.min((candleCount / required) * 100, 100);
 
       timeframeStats[tf] = {

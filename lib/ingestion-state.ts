@@ -8,7 +8,7 @@ export interface IngestionProgress {
   status: "pending" | "running" | "completed" | "error";
   message: string;
   candles_count: number;
-  timeframes_progress: Record<string, { status: string; count: number }>;
+  timeframes_progress: Record<string, { status: string; count: number; last_fetch?: string }>;
 }
 
 export interface IngestionState {
@@ -66,7 +66,7 @@ export const ingestionState = {
     status: "pending" | "running" | "completed" | "error",
     message: string,
     candles_count: number,
-    timeframes_progress?: Record<string, { status: string; count: number }>
+    timeframes_progress?: Record<string, { status: string; count: number; last_fetch?: string }>
   ) {
     if (!currentState) return null;
 

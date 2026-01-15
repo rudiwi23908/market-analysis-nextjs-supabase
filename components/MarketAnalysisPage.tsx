@@ -22,6 +22,13 @@ interface AnalysisData {
   data_start_time?: string;
   data_end_time?: string;
   data_candles_count?: number;
+  data_quality?: {
+    has_gaps: boolean;
+    gap_count: number;
+    largest_gap_minutes: number;
+    continuity_percent: number;
+    is_sufficient: boolean;
+  };
   current_price?: number;
   trend?: number;
   regime?: string;
@@ -192,6 +199,42 @@ export function MarketAnalysisPage({ onClose }: MarketAnalysisPageProps) {
       {/* Analysis Results */}
       {analysis && !loading && (
         <div className={styles.analysisGrid}>
+          {/* Data Quality Warnings */}
+          {analysis.data_quality && (
+            <>
+              {!analysis.data_quality.is_sufficient && (
+                <div className={styles.warningBanner}>
+                  <strong>⚠️ Data Quality Warning</strong>
+                  <p>
+                    Analysis may not be accurate due to insufficient or incomplete data.
+                    {analysis.data_candles_count && analysis.data_candles_count < 500 && (
+                      <> Only {analysis.data_candles_count} candles available (recommended: 500+).</>
+                    )}
+                  </p>
+                </div>
+              )}
+              
+              {analysis.data_quality.has_gaps && analysis.data_quality.continuity_percent < 90 && (
+                <div className={styles.warningBanner}>
+                  <strong>⚠️ Data Gaps Detected</strong>
+                  <p>
+                    Found {analysis.data_quality.gap_count} gap(s) in the data. 
+                    Data continuity: {analysis.data_quality.continuity_percent}%.
+                    {analysis.data_quality.largest_gap_minutes > 60 && (
+                      <> Largest gap: {Math.floor(analysis.data_quality.largest_gap_minutes / 60)}h {analysis.data_quality.largest_gap_minutes % 60}m.</>
+                    )}
+                    {analysis.data_quality.largest_gap_minutes <= 60 && (
+                      <> Largest gap: {analysis.data_quality.largest_gap_minutes}m.</>
+                    )}
+                  </p>
+                  <p className={styles.warningHint}>
+                    💡 Try stopping and restarting continuous ingestion to fetch fresh data.
+                  </p>
+                </div>
+              )}
+            </>
+          )}
+
           {/* Market Overview */}
           <div className={styles.card}>
             <h2>🎯 Market Overview</h2>
@@ -252,6 +295,12 @@ export function MarketAnalysisPage({ onClose }: MarketAnalysisPageProps) {
             <h2>📍 ATR-Based Trading Levels</h2>
             <div className={styles.tradingLevels}>
               <div className={styles.levelItem}>
+                <span className={styles.levelLabel}>Direction</span>
+                <span className={`${styles.levelValue} ${analysis.trend === 1 ? styles.success : analysis.trend === -1 ? styles.danger : ''}`}>
+                  {analysis.trend === 1 ? '🚀 LONG' : analysis.trend === -1 ? '🔻 SHORT' : '⚖️ NEUTRAL'}
+                </span>
+              </div>
+              <div className={styles.levelItem}>
                 <span className={styles.levelLabel}>Entry Price</span>
                 <span className={styles.levelValue}>
                   ${analysis.short_entry?.toFixed(6) || "N/A"}
@@ -284,133 +333,127 @@ export function MarketAnalysisPage({ onClose }: MarketAnalysisPageProps) {
           {/* Data Range Information */}
           <div className={styles.card}>
             <h2>📅 Data Range</h2>
-            <div className={styles.dataInfo}>
-              <div className={styles.infoItem}>
-                <span className={styles.infoLabel}>Start Time</span>
-                <span className={styles.infoValue}>
-                  {analysis.data_start_time
-                    ? formatDate(analysis.data_start_time)
-                    : "N/A"}
-                </span>
+            <div className={styles.dataRangeGrid}>
+              <div className={styles.rangeItem}>
+                 <span className={styles.rangeLabel}>Start Time</span>
+                 <span className={styles.rangeValue}>
+                    {analysis.data_start_time ? formatDate(analysis.data_start_time) : "N/A"}
+                 </span>
               </div>
-              <div className={styles.infoItem}>
-                <span className={styles.infoLabel}>End Time</span>
-                <span className={styles.infoValue}>
-                  {analysis.data_end_time
-                    ? formatDate(analysis.data_end_time)
-                    : "N/A"}
-                </span>
+              <div className={styles.rangeItem}>
+                 <span className={styles.rangeLabel}>End Time</span>
+                 <span className={styles.rangeValue}>
+                    {analysis.data_end_time ? formatDate(analysis.data_end_time) : "N/A"}
+                 </span>
               </div>
-              <div className={styles.infoItem}>
-                <span className={styles.infoLabel}>Total Candles</span>
-                <span className={styles.infoValue}>
-                  {analysis.data_candles_count || 0} candles
-                </span>
+              <div className={styles.rangeItem}>
+                 <span className={styles.rangeLabel}>Candle Count</span>
+                 <span className={styles.rangeValue}>
+                    {analysis.data_candles_count || 0}
+                 </span>
               </div>
             </div>
+            {analysis.data_quality && (
+               <div className={styles.qualityBadge}>
+                  {analysis.data_quality.is_sufficient ? (
+                     <span className={styles.success}>✅ High Quality Data ({analysis.data_quality.continuity_percent}%)</span>
+                  ) : (
+                     <span className={styles.warning}>⚠️ Data Gaps Detected (Continuity: {analysis.data_quality.continuity_percent}%)</span>
+                  )}
+               </div>
+            )}
           </div>
 
-          {/* Market Structure */}
+          {/* Market Structure - Improved UI */}
           <div className={styles.card}>
             <h2>🏗️ Market Structure</h2>
-            <div className={styles.structureSection}>
-              <h3>📈 Swing Points</h3>
-              <div className={styles.swingPoints}>
-                <div className={styles.swingItem}>
-                  <span className={styles.label}>Last Swing High:</span>
-                  <span className={styles.value}>
-                    ${analysis.swing_high?.toFixed(6) || "N/A"}
-                  </span>
-                </div>
-                <div className={styles.swingItem}>
-                  <span className={styles.label}>Last Swing Low:</span>
-                  <span className={styles.value}>
-                    ${analysis.swing_low?.toFixed(6) || "N/A"}
-                  </span>
-                </div>
+            <div className={styles.structureGridNew}>
+              {/* Swing Points */}
+              <div className={styles.swingSection}>
+                  <div className={styles.subHeader}>Swing Points</div>
+                  <div className={styles.swingRow}>
+                    <div className={styles.swingLabel}>High</div>
+                    <div className={styles.swingValue}>${analysis.swing_high?.toFixed(2) || "N/A"}</div>
+                  </div>
+                  <div className={styles.swingRow}>
+                    <div className={styles.swingLabel}>Low</div>
+                    <div className={styles.swingValue}>${analysis.swing_low?.toFixed(2) || "N/A"}</div>
+                  </div>
               </div>
 
-              <h3>⚡ Structure Breaks</h3>
-              <div className={styles.structureBreaks}>
-                <div className={styles.breakItem}>
-                  <span className={styles.label}>Bullish BOS:</span>
-                  <span className={styles.value}>
-                    {analysis.bos_bull ? "✅ Active Now" : "⭕ None"}
-                  </span>
-                </div>
-                <div className={styles.breakItem}>
-                  <span className={styles.label}>Bearish BOS:</span>
-                  <span className={styles.value}>
-                    {analysis.bos_bear ? "✅ Active Now" : "⭕ None"}
-                  </span>
-                </div>
-                <div className={styles.breakItem}>
-                  <span className={styles.label}>Bullish CHOCH:</span>
-                  <span className={styles.value}>
-                    {analysis.choch_bull ? "✅ Active Now" : "⭕ None"}
-                  </span>
-                </div>
-                <div className={styles.breakItem}>
-                  <span className={styles.label}>Bearish CHOCH:</span>
-                  <span className={styles.value}>
-                    {analysis.choch_bear ? "✅ Active Now" : "⭕ None"}
-                  </span>
-                </div>
-              </div>
+               {/* BOS / CHOCH Matrix */}
+               <div className={styles.breaksSection}>
+                  <div className={styles.subHeader}>Structure Breaks</div>
+                  <div className={styles.breakMatrix}>
+                      <div className={`${styles.breakBadge} ${analysis.bos_bull ? styles.activeBull : styles.inactive}`}>
+                        {analysis.bos_bull ? "🚀 BULL BOS" : "Bull BOS"}
+                      </div>
+                      <div className={`${styles.breakBadge} ${analysis.bos_bear ? styles.activeBear : styles.inactive}`}>
+                        {analysis.bos_bear ? "🔻 BEAR BOS" : "Bear BOS"}
+                      </div>
+                      <div className={`${styles.breakBadge} ${analysis.choch_bull ? styles.activeBull : styles.inactive}`}>
+                        {analysis.choch_bull ? "🔄 BULL CHOCH" : "Bull CHoCH"}
+                      </div>
+                      <div className={`${styles.breakBadge} ${analysis.choch_bear ? styles.activeBear : styles.inactive}`}>
+                        {analysis.choch_bear ? "🔄 BEAR CHOCH" : "Bear CHoCH"}
+                      </div>
+                  </div>
+               </div>
             </div>
           </div>
 
-          {/* Supply-Demand Zones */}
+          {/* Supply-Demand Zones - Improved UI */}
           <div className={styles.card}>
             <h2>🎯 Supply-Demand Zones</h2>
-            <div className={styles.zonesGrid}>
-              <div className={styles.zoneItem}>
-                <h3>🟦 Demand Zone (Buy Area)</h3>
-                <div className={styles.zoneInfo}>
-                  <div className={`${styles.zoneStatus} ${analysis.in_demand_zone ? styles.inZone : ''}`}>
-                    {analysis.in_demand_zone ? "✅ In Zone Now" : "⭕ Not In Zone"}
-                  </div>
-                  <div className={styles.zonePrice}>
-                    ${analysis.demand_zone?.toFixed(6) || "N/A"}
-                  </div>
-                </div>
+            <div className={styles.sdGrid}>
+               {/* Supply (Resistance) */}
+              <div className={`${styles.sdCard} ${styles.supplyCard}`}>
+                 <div className={styles.sdHeader}>
+                    <span className={styles.sdIcon}>🟥</span> Supply Zone
+                 </div>
+                 <div className={styles.sdPrice}>${analysis.supply_zone?.toFixed(2) || "N/A"}</div>
+                 <div className={`${styles.sdStatus} ${analysis.in_supply_zone ? styles.active : ''}`}>
+                    {analysis.in_supply_zone ? "🔥 PRICE IN ZONE" : "Waiting for test"}
+                 </div>
               </div>
-              <div className={styles.zoneItem}>
-                <h3>🟥 Supply Zone (Sell Area)</h3>
-                <div className={styles.zoneInfo}>
-                  <div className={`${styles.zoneStatus} ${analysis.in_supply_zone ? styles.inZone : ''}`}>
-                    {analysis.in_supply_zone ? "✅ In Zone Now" : "⭕ Not In Zone"}
-                  </div>
-                  <div className={styles.zonePrice}>
-                    ${analysis.supply_zone?.toFixed(6) || "N/A"}
-                  </div>
-                </div>
+
+               {/* Demand (Support) */}
+              <div className={`${styles.sdCard} ${styles.demandCard}`}>
+                 <div className={styles.sdHeader}>
+                    <span className={styles.sdIcon}>🟦</span> Demand Zone
+                 </div>
+                 <div className={styles.sdPrice}>${analysis.demand_zone?.toFixed(2) || "N/A"}</div>
+                 <div className={`${styles.sdStatus} ${analysis.in_demand_zone ? styles.active : ''}`}>
+                    {analysis.in_demand_zone ? "🔥 PRICE IN ZONE" : "Waiting for test"}
+                 </div>
               </div>
             </div>
           </div>
 
-          {/* Volume Analysis */}
+          {/* Volume Analysis - Improved UI */}
           <div className={styles.card}>
             <h2>📊 Volume Analysis</h2>
-            <div className={styles.volumeGrid}>
-              <div className={styles.volumeItem}>
-                <span className={styles.label}>Current Volume</span>
-                <span className={styles.value}>
-                  {analysis.volume?.toFixed(2) || "N/A"}
-                </span>
-              </div>
-              <div className={styles.volumeItem}>
-                <span className={styles.label}>Relative Volume</span>
-                <span className={styles.value}>
-                  {analysis.relative_volume?.toFixed(2) || "0"}x
-                </span>
-              </div>
-              <div className={styles.volumeItem}>
-                <span className={styles.label}>Status</span>
-                <span className={`${styles.value} ${analysis.volume_spike ? styles.spike : ''}`}>
-                  {analysis.volume_spike ? "✅ Volume Spike" : "⭕ Normal"}
-                </span>
-              </div>
+            <div className={styles.volumeStatsGrid}>
+               <div className={styles.volumeStat}>
+                  <div className={styles.volLabel}>Current</div>
+                  <div className={styles.volValue}>{(analysis.volume || 0).toLocaleString()}</div>
+               </div>
+               <div className={styles.volumeStat}>
+                  <div className={styles.volLabel}>Relative Vol</div>
+                  <div className={`${styles.volValue} ${analysis.relative_volume && analysis.relative_volume > 1 ? styles.highVol : ''}`}>
+                     {analysis.relative_volume?.toFixed(2)}x
+                  </div>
+               </div>
+               <div className={styles.volumeStat}>
+                  <div className={styles.volLabel}>Status</div>
+                  <div className={styles.volStatusBadge}>
+                     {analysis.volume_spike ? (
+                        <span className={styles.spikeAlert}>⚠️ SPIKE</span>
+                     ) : (
+                        <span className={styles.normalVol}>Normal</span>
+                     )}
+                  </div>
+               </div>
             </div>
           </div>
 

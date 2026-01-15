@@ -625,23 +625,31 @@ export function DataManagementPage({ onClose }: DataManagementPageProps) {
                           </span>
                         </div>
                         {progress.message && (
-                          <p className={styles.message}>{progress.message}</p>
-                        )}
-                        {progress.timeframes_progress &&
-                          Object.keys(progress.timeframes_progress).length >
-                            0 && (
-                            <div className={styles.timeframesProgress}>
-                              {Object.entries(progress.timeframes_progress).map(
-                                ([tf, tfData]: any) => (
-                                  <span key={tf} className={styles.tfBadge}>
-                                    {tf}:{" "}
-                                    {tfData.status === "completed" ? "✓" : "⏳"}{" "}
-                                    ({tfData.count || 0})
-                                  </span>
-                                )
+                          <div style={{display: "flex", flexDirection: "column", gap: "5px"}}>
+                            <p className={styles.message}>{progress.message}</p>
+                            {/* Display visual indicators for running timeframes */}
+                             {progress.timeframes_progress &&
+                              Object.keys(progress.timeframes_progress).length > 0 && (
+                                <div className={styles.timeframesProgress} style={{display:'flex', gap:'5px', flexWrap:'wrap'}}>
+                                  {Object.entries(progress.timeframes_progress).map(
+                                    ([tf, tfData]: any) => (
+                                      <span key={tf} className={styles.tfBadge} style={{
+                                          fontSize:'0.75rem', 
+                                          padding:'2px 6px', 
+                                          borderRadius:'4px',
+                                          backgroundColor: tfData.count > 0 ? '#dcfce7' : '#f3f4f6',
+                                          color: tfData.count > 0 ? '#166534' : '#6b7280',
+                                          border: '1px solid',
+                                          borderColor: tfData.count > 0 ? '#bbf7d0' : '#e5e7eb'
+                                      }}>
+                                        {tf}: {tfData.count > 0 ? `+${tfData.count}` : 'wait'}
+                                      </span>
+                                    )
+                                  )}
+                                </div>
                               )}
-                            </div>
-                          )}
+                          </div>
+                        )}
                       </div>
                     )
                   )}

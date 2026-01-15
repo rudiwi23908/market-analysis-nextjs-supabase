@@ -404,6 +404,21 @@ export function calculateAllIndicators(candles: any[]): IndicatorResult | null {
   const swingHigh = Math.max(...highs.slice(-20));
   const swingLow = Math.min(...lows.slice(-20));
   
+  // Calculate Levels based on Trend Direction
+  let stopLoss, tp1, tp2;
+  
+  if (trend === 1) {
+    // LONG Setup
+    stopLoss = currentPrice - 2 * atr;
+    tp1 = currentPrice + 2 * atr;
+    tp2 = currentPrice + 3 * atr;
+  } else {
+    // SHORT Setup (Default if sideways/bearish for safety, or strictly bearish)
+    stopLoss = currentPrice + 2 * atr;
+    tp1 = currentPrice - 2 * atr;
+    tp2 = currentPrice - 3 * atr;
+  }
+  
   return {
     current_price: currentPrice,
     trend,
@@ -430,10 +445,16 @@ export function calculateAllIndicators(candles: any[]): IndicatorResult | null {
     volume_spike: volumeSpike,
     atr,
     short_entry: currentPrice,
-    stop_loss_2atr: currentPrice + 2 * atr,
-    tp1_2atr: currentPrice - 2 * atr,
-    tp2_3atr: currentPrice - 3 * atr,
-    ...structure,
-    ...zones
+    stop_loss_2atr: stopLoss,
+    tp1_2atr: tp1,
+    tp2_3atr: tp2,
+    bos_bull: structure.bosBull,
+    bos_bear: structure.bosBear,
+    choch_bull: structure.chochBull,
+    choch_bear: structure.chochBear,
+    demand_zone: zones.demandZone,
+    supply_zone: zones.supplyZone,
+    in_demand_zone: zones.inDemandZone,
+    in_supply_zone: zones.inSupplyZone
   };
 }
