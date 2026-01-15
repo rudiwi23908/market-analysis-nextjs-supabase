@@ -65,11 +65,12 @@ function detectDataGaps(candles: any[], timeframe: string): {
  */
 export async function GET(
   request: Request,
-  { params }: { params: { symbol: string } }
+  { params }: { params: Promise<{ symbol: string }> }
 ) {
+  const { symbol: symbolParam } = await params;
   try {
     const { searchParams } = new URL(request.url);
-    const symbol = params.symbol.toUpperCase();
+    const symbol = symbolParam.toUpperCase();
     const timeframe = searchParams.get("timeframe") || "1m";
 
     // Required counts for analysis (matching ingestion requirements)

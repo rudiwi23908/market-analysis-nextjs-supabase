@@ -6,10 +6,11 @@ import { supabase } from "@/lib/supabase";
  */
 export async function DELETE(
   request: Request,
-  { params }: { params: { symbol: string } }
+  { params }: { params: Promise<{ symbol: string }> }
 ) {
+  const { symbol: symbolParam } = await params;
   try {
-    const symbol = params.symbol.toUpperCase();
+    const symbol = symbolParam.toUpperCase();
 
     // Delete the pair
     const { error } = await supabase

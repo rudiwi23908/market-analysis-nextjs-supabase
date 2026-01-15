@@ -6,10 +6,11 @@ import { supabase } from "@/lib/supabase";
  */
 export async function GET(
   request: Request,
-  { params }: { params: { symbol: string } }
+  { params }: { params: Promise<{ symbol: string }> }
 ) {
+  const { symbol: symbolParam } = await params;
   try {
-    const symbol = params.symbol.toUpperCase();
+    const symbol = symbolParam.toUpperCase();
     const timeframes = ["1m", "5m", "15m", "30m"];
 
     // Required counts per timeframe for analysis

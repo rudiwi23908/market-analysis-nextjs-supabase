@@ -24,10 +24,11 @@ async function fetchBinanceKlines(
  */
 export async function POST(
   request: Request,
-  { params }: { params: { symbol: string } }
+  { params }: { params: Promise<{ symbol: string }> }
 ) {
+  const { symbol: symbolParam } = await params;
   try {
-    const symbol = params.symbol.toUpperCase();
+    const symbol = symbolParam.toUpperCase();
     const timeframes = ["1m", "5m", "15m", "30m"];
 
     // Check if symbol exists in trading_pairs
