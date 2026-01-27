@@ -57,6 +57,11 @@ export interface IndicatorResult {
   supply_zone: number;
   in_demand_zone: boolean;
   in_supply_zone: boolean;
+  taker_buy_volume: number;
+  taker_buy_ratio: number;
+  rolling_volume_mean: number;
+  rolling_volume_std: number;
+  real_pressure_signal: boolean;
 }
 
 // ============================================================================
@@ -370,9 +375,26 @@ export function calculateAllIndicators(candles: any[]): IndicatorResult | null {
   const highs = candles.map((c) => parseFloat(c.high));
   const lows = candles.map((c) => parseFloat(c.low));
   const volumes = candles.map((c) => parseFloat(c.volume));
+  const takerBuyVolumes = candles.map((c) => parseFloat(c.taker_buy_base_asset_volume || 0));
   
   const latest = candles[candles.length - 1];
   const currentPrice = parseFloat(latest.close);
+
+  // Taker Buy Volume & Ratio
+  const takerBuyVolume = parseFloat(latest.taker_buy_base_asset_volume || 0);
+  const takerBuyRatio = (latest.volume && latest.volume > 0) ? takerBuyVolume / parseFloat(latest.volume) : 0;
+
+  // Rolling mean & std volume (last 20)
+  const rollingWindow = 20;
+  const rollingVolumes = volumes.slice(-rollingWindow);
+  const rollingMean = rollingVolumes.reduce((a, b) => a + b, 0) / rollingVolumes.length;
+  const rollingStd = Math.sqrt(rollingVolumes.reduce((a, b) => a + Math.pow(b - rollingMean, 2), 0) / rollingVolumes.length);
+
+  // Real Pressure Signal
+  // Volume > mean + 1.5*std AND takerBuyRatio > 0.58 (long) or < 0.42 (short)
+  const volumePressure = (parseFloat(latest.volume) > (rollingMean + 1.5 * rollingStd));
+  const takerBuyPressure = (takerBuyRatio > 0.58) || (takerBuyRatio < 0.42);
+  const realPressureSignal = volumePressure && takerBuyPressure;
 
   // 1. Moving Averages
   const sma20 = calculateSMA(closes, 20);
@@ -456,5 +478,10 @@ export function calculateAllIndicators(candles: any[]): IndicatorResult | null {
     supply_zone: zones.supplyZone,
     in_demand_zone: zones.inDemandZone,
     in_supply_zone: zones.inSupplyZone
+    ,taker_buy_volume: takerBuyVolume
+    ,taker_buy_ratio: takerBuyRatio
+    ,rolling_volume_mean: rollingMean
+    ,rolling_volume_std: rollingStd
+    ,real_pressure_signal: realPressureSignal
   };
 }

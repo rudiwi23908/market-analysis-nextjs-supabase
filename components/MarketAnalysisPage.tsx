@@ -65,6 +65,11 @@ interface AnalysisData {
   supply_zone?: number;
   in_demand_zone?: boolean;
   in_supply_zone?: boolean;
+  taker_buy_volume?: number;
+  taker_buy_ratio?: number;
+  rolling_volume_mean?: number;
+  rolling_volume_std?: number;
+  real_pressure_signal?: boolean;
 }
 
 interface MarketAnalysisPageProps {
@@ -287,6 +292,64 @@ export function MarketAnalysisPage({ onClose }: MarketAnalysisPageProps) {
                   {analysis.atr?.toFixed(6) || "N/A"}
                 </span>
               </div>
+            </div>
+          </div>
+
+          {/* Order Flow & Volume Dominance Card */}
+          <div className={styles.card}>
+            <h2>🥇 Order Flow & Volume Dominance</h2>
+            <div className={styles.volumeStatsGrid}>
+              <div className={styles.volumeStat}>
+                <div className={styles.volLabel}>Volume</div>
+                <div className={styles.volValue}>{(analysis.volume || 0).toLocaleString()}</div>
+              </div>
+              <div className={styles.volumeStat}>
+                <div className={styles.volLabel}>Rolling Mean</div>
+                <div className={styles.volValue}>{analysis.rolling_volume_mean?.toLocaleString(undefined, {maximumFractionDigits: 2})}</div>
+              </div>
+              <div className={styles.volumeStat}>
+                <div className={styles.volLabel}>Rolling Std</div>
+                <div className={styles.volValue}>{analysis.rolling_volume_std?.toLocaleString(undefined, {maximumFractionDigits: 2})}</div>
+              </div>
+              <div className={styles.volumeStat}>
+                <div className={styles.volLabel}>Taker Buy Vol</div>
+                <div className={styles.volValue}>{(analysis.taker_buy_volume || 0).toLocaleString()}</div>
+              </div>
+              <div className={styles.volumeStat}>
+                <div className={styles.volLabel}>Taker Buy Ratio</div>
+                <div className={styles.volValue}>{analysis.taker_buy_ratio !== undefined ? (analysis.taker_buy_ratio * 100).toFixed(1) + "%" : "-"}</div>
+              </div>
+              <div className={styles.volumeStat}>
+                <div className={styles.volLabel}>Signal</div>
+                <div className={styles.volStatusBadge}>
+                  {analysis.real_pressure_signal ? (
+                    <span className={styles.spikeAlert}>✅ TEKANAN NYATA</span>
+                  ) : (
+                    <span className={styles.normalVol}>Normal/Noise</span>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div className={styles.orderFlowInsight}>
+              <strong>Checklist Sinyal Tekanan Nyata:</strong>
+              <ul style={{listStyle: 'none', paddingLeft: 0, margin: '8px 0'}}>
+                <li>
+                  {analysis.volume !== undefined && analysis.rolling_volume_mean !== undefined && analysis.rolling_volume_std !== undefined &&
+                    (analysis.volume > (analysis.rolling_volume_mean + 1.5 * analysis.rolling_volume_std) ?
+                      <span style={{color: 'green'}}>✔</span> : <span style={{color: 'red'}}>✗</span>)}
+                  &nbsp;Volume &gt; mean + 1.5σ
+                </li>
+                <li>
+                  {analysis.taker_buy_ratio !== undefined &&
+                    (analysis.taker_buy_ratio > 0.58 ?
+                      <span style={{color: 'green'}}>✔</span> :
+                      analysis.taker_buy_ratio < 0.42 ?
+                        <span style={{color: 'green'}}>✔</span> :
+                        <span style={{color: 'red'}}>✗</span>)}
+                  &nbsp;Taker Buy Ratio &gt; 58% (Long) atau &lt; 42% (Short)
+                </li>
+              </ul>
+              <span style={{fontSize: '0.95em', color: '#888'}}>Dominasi taker (market order) menandakan tekanan nyata, mengurangi entry di chop/ranging dan meningkatkan probabilitas follow-through candle berikutnya.</span>
             </div>
           </div>
 

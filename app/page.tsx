@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { CandlesPage } from "@/components/CandlesPage";
 import { MarketAnalysisPage } from "@/components/MarketAnalysisPage";
+import { DataAnalysisPage } from "@/components/DataAnalysisPage";
 import { MarketDataPage } from "@/components/MarketDataPage";
 import { DataManagementPage } from "@/components/DataManagementPage";
 import "./page.css";
@@ -17,6 +18,8 @@ export default function Home() {
         return <CandlesPage />;
       case "analysis":
         return <MarketAnalysisPage />;
+      case "data-analysis":
+        return <DataAnalysisPage />;
       case "market-data":
         return <MarketDataPage />;
       case "data-management":

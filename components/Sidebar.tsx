@@ -10,6 +10,7 @@ export function Sidebar({ currentPage, onPageChange }: SidebarProps) {
   const pages = [
     { id: "candles", label: "📊 Candles Data", icon: "📊" },
     { id: "analysis", label: "🔍 Market Analysis", icon: "🔍" },
+    { id: "data-analysis", label: "📈 Data Analysis", icon: "📈" },
     { id: "data-management", label: "⚙️ Data Management", icon: "⚙️" },
   ];
 

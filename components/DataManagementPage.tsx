@@ -309,7 +309,7 @@ export function DataManagementPage({ onClose }: DataManagementPageProps) {
         `${API_BASE_URL}/api/continuous/start`,
         {
           symbols: pairs,
-          timeframes: ["1m", "5m", "15m", "30m"],
+          timeframes: ["1m", "5m", "15m", "30m", "1h", "4h", "1d"],
         }
       );
       setSuccess(`✅ Continuous ingestion started for ${pairs.length} pairs`);
@@ -472,82 +472,130 @@ export function DataManagementPage({ onClose }: DataManagementPageProps) {
           <div className={styles.dataStats}>
             <h3>{selectedSymbol} - Data Overview</h3>
 
-            <div className={styles.tableWrapper}>
-              <table className={styles.statsTable}>
-                <thead>
-                  <tr>
-                    <th>Timeframe</th>
-                    <th>Candles</th>
-                    <th>Required</th>
-                    <th>Progress</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {Object.entries(dataStats.timeframes).map(([tf, stat]) => (
-                    <tr key={tf}>
-                      <td>
-                        <strong>{tf}</strong>
-                      </td>
-                      <td>{formatNumber(stat.candle_count)}</td>
-                      <td>{formatNumber(stat.required_count)}</td>
-                      <td>
-                        <div className={styles.progressBar}>
-                          <div
-                            className={`${styles.progressFill} ${
-                              stat.is_sufficient ? styles.complete : ""
-                            }`}
-                            style={{
-                              width: `${Math.min(stat.progress_percent, 100)}%`,
-                            }}
-                          ></div>
-                          <span className={styles.progressText}>
-                            {stat.progress_percent.toFixed(1)}%
-                          </span>
-                        </div>
-                      </td>
-                      <td>
-                        <span
-                          className={`${styles.statusBadge} ${
-                            stat.is_sufficient ? styles.sufficient : ""
-                          }`}
-                        >
-                          {stat.is_sufficient
-                            ? "✅ Sufficient"
-                            : "⏳ Insufficient"}
-                        </span>
-                      </td>
+            {/* Short Timeframes Section */}
+            <div className={styles.timeframeSection}>
+              <h4 className={styles.sectionTitle}>
+                ⚡ Short Timeframes (Scalping/Day Trading)
+              </h4>
+              <p className={styles.sectionDesc}>
+                High-frequency data for intraday analysis
+              </p>
+              <div className={styles.tableWrapper}>
+                <table className={styles.statsTable}>
+                  <thead>
+                    <tr>
+                      <th>Timeframe</th>
+                      <th>Candles</th>
+                      <th>Required</th>
+                      <th>Progress</th>
+                      <th>Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {Object.entries(dataStats.timeframes)
+                      .filter(([tf]) => ["1m", "5m", "15m", "30m"].includes(tf))
+                      .map(([tf, stat]) => (
+                        <tr key={tf}>
+                          <td>
+                            <strong>{tf}</strong>
+                          </td>
+                          <td>{formatNumber(stat.candle_count)}</td>
+                          <td>{formatNumber(stat.required_count)}</td>
+                          <td>
+                            <div className={styles.progressBar}>
+                              <div
+                                className={`${styles.progressFill} ${
+                                  stat.is_sufficient ? styles.complete : ""
+                                }`}
+                                style={{
+                                  width: `${Math.min(stat.progress_percent, 100)}%`,
+                                }}
+                              ></div>
+                              <span className={styles.progressText}>
+                                {stat.progress_percent.toFixed(1)}%
+                              </span>
+                            </div>
+                          </td>
+                          <td>
+                            <span
+                              className={`${styles.statusBadge} ${
+                                stat.is_sufficient ? styles.sufficient : ""
+                              }`}
+                            >
+                              {stat.is_sufficient
+                                ? "✅ Sufficient"
+                                : "⏳ Insufficient"}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
 
-            <div className={styles.dataActions}>
-              <button
-                onClick={startIngestion}
-                disabled={isIngesting || allSufficient}
-                className={styles.buttonPrimary}
-              >
-                {isIngesting ? "⏳ Ingesting..." : "🚀 Start Ingestion"}
-              </button>
-
-              <button
-                onClick={deleteData}
-                disabled={isProcessing}
-                className={styles.buttonDanger}
-              >
-                🗑️ Delete All Data
-              </button>
-
-              <button
-                onClick={loadDataStats}
-                disabled={isProcessing}
-                className={styles.buttonSecondary}
-              >
-                🔄 Refresh
-              </button>
+            {/* Long Timeframes Section */}
+            <div className={styles.timeframeSection}>
+              <h4 className={styles.sectionTitle}>
+                📊 Long Timeframes (Swing/Position Trading)
+              </h4>
+              <p className={styles.sectionDesc}>
+                90-day historical data for trend analysis
+              </p>
+              <div className={styles.tableWrapper}>
+                <table className={styles.statsTable}>
+                  <thead>
+                    <tr>
+                      <th>Timeframe</th>
+                      <th>Candles</th>
+                      <th>Required (90d)</th>
+                      <th>Progress</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(dataStats.timeframes)
+                      .filter(([tf]) => ["1h", "4h", "1d"].includes(tf))
+                      .map(([tf, stat]) => (
+                        <tr key={tf}>
+                          <td>
+                            <strong>{tf}</strong>
+                          </td>
+                          <td>{formatNumber(stat.candle_count)}</td>
+                          <td>{formatNumber(stat.required_count)}</td>
+                          <td>
+                            <div className={styles.progressBar}>
+                              <div
+                                className={`${styles.progressFill} ${
+                                  stat.is_sufficient ? styles.complete : ""
+                                }`}
+                                style={{
+                                  width: `${Math.min(stat.progress_percent, 100)}%`,
+                                }}
+                              ></div>
+                              <span className={styles.progressText}>
+                                {stat.progress_percent.toFixed(1)}%
+                              </span>
+                            </div>
+                          </td>
+                          <td>
+                            <span
+                              className={`${styles.statusBadge} ${
+                                stat.is_sufficient ? styles.sufficient : ""
+                              }`}
+                            >
+                              {stat.is_sufficient
+                                ? "✅ Sufficient"
+                                : "⏳ Insufficient"}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
+
           </div>
         )}
       </div>

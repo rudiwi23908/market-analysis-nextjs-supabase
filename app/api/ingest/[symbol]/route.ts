@@ -33,7 +33,9 @@ export async function POST(
 
     const symbol = symbolParam.toUpperCase();
     // If timeframe param is present, only ingest that one. Otherwise, ingest all (parallel).
-    const timeframes = specificTimeframe ? [specificTimeframe] : ["1m", "5m", "15m", "30m"];
+    const timeframes = specificTimeframe 
+      ? [specificTimeframe] 
+      : ["1m", "5m", "15m", "30m", "1h", "4h", "1d"];
 
     // Check if symbol exists in trading_pairs
     const { data: pair } = await supabase
@@ -62,6 +64,10 @@ export async function POST(
             "5m": 300,
             "15m": 200,
             "30m": 150,
+            // Long timeframes - 90 days minimum
+            "1h": 2150,   // ~90 days (Binance historical limit)
+            "4h": 540,    // 90 days / 4
+            "1d": 90,     // 90 days
           };
 
           const required = requiredCounts[tf] || 100;

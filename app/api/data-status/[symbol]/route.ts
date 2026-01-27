@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@supabase/supabase-js";
 
 /**
  * GET /api/data-status/[symbol] - Get candle data statistics for a symbol
@@ -10,8 +10,19 @@ export async function GET(
 ) {
   const { symbol: symbolParam } = await params;
   try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+    if (!supabaseUrl || !serviceRoleKey) {
+      throw new Error("Supabase credentials missing for data-status route");
+    }
+
+    const supabase = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+
     const symbol = symbolParam.toUpperCase();
-    const timeframes = ["1m", "5m", "15m", "30m"];
+    const timeframes = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"];
 
     // Required counts per timeframe for analysis
     const requiredCounts: Record<string, number> = {
@@ -19,6 +30,10 @@ export async function GET(
       "5m": 300,
       "15m": 200,
       "30m": 150,
+      // Long timeframes - 90 days minimum
+      "1h": 2150,   // ~90 days (Binance historical limit)
+      "4h": 540,    // 90 days / 4
+      "1d": 90,     // 90 days
     };
 
     const timeframeStats: Record<string, any> = {};
@@ -27,17 +42,19 @@ export async function GET(
     for (const tf of timeframes) {
       const required = requiredCounts[tf];
       
+      // Use count-only query - simpler and faster
       const { count, error } = await supabase
         .from("candles")
-        .select("*", { count: "exact" })
+        .select("id", { count: "exact", head: true })
         .eq("symbol", symbol)
         .eq("timeframe", tf);
 
       if (error) {
-        console.error(`Error querying ${symbol} ${tf}:`, error);
+        console.error(`[data-status] Error querying ${symbol} ${tf}:`, error);
       }
 
-      let candleCount = count || 0;
+      let candleCount = count ?? 0;
+      console.log(`[data-status] ${symbol} ${tf}: count=${candleCount}, error=${error?.message || 'none'}`);
 
       // SELF-HEALING: If data exceeds required count significantly (>10% excess), prune it automatically
       // This ensures displayed data matches requirements and fixes any ingestion overflows
@@ -76,7 +93,7 @@ export async function GET(
       timeframeStats[tf] = {
         candle_count: candleCount,
         required_count: required,
-        progress_percent: Math.round(progressPercent),
+        progress_percent: parseFloat(progressPercent.toFixed(1)),
         is_sufficient: candleCount >= required,
       };
     }
