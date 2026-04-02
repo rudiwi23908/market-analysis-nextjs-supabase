@@ -1,5 +1,7 @@
+"use client";
+
 import React from "react";
-import styles from "./Sidebar.module.css";
+import "./Sidebar.css";
 
 interface SidebarProps {
   currentPage: string;
@@ -7,38 +9,38 @@ interface SidebarProps {
 }
 
 export function Sidebar({ currentPage, onPageChange }: SidebarProps) {
-  const pages = [
-    { id: "candles", label: "📊 Candles Data", icon: "📊" },
-    { id: "analysis", label: "🔍 Market Analysis", icon: "🔍" },
-    { id: "data-analysis", label: "📈 Data Analysis", icon: "📈" },
-    { id: "data-management", label: "⚙️ Data Management", icon: "⚙️" },
+  const menuItems = [
+    { id: "analysis", label: "Market Analysis", icon: "📊" },
+    { id: "candles", label: "Candles Data", icon: "📈" },
+    { id: "session-analysis", label: "Session Analysis", icon: "🌍" },
+    { id: "data-management", label: "Data Management", icon: "⚙️" },
   ];
 
   return (
-    <aside className={styles.sidebar}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>Market Analysis</h1>
-        <p className={styles.subtitle}>NextJS + Supabase</p>
+    <aside className="sidebar">
+      <div className="sidebar-header">
+        <h2>📈 Trading Dashboard</h2>
+        <p className="version">v1.0.0</p>
       </div>
 
-      <nav className={styles.nav}>
-        {pages.map((page) => (
+      <nav className="sidebar-nav">
+        {menuItems.map((item) => (
           <button
-            key={page.id}
-            onClick={() => onPageChange(page.id)}
-            className={`${styles.navItem} ${
-              currentPage === page.id ? styles.active : ""
-            }`}
+            key={item.id}
+            className={`sidebar-item ${currentPage === item.id ? "active" : ""}`}
+            onClick={() => onPageChange(item.id)}
           >
-            <span className={styles.icon}>{page.icon}</span>
-            <span className={styles.label}>{page.label}</span>
+            <span className="sidebar-icon">{item.icon}</span>
+            <span className="sidebar-label">{item.label}</span>
           </button>
         ))}
       </nav>
 
-      <div className={styles.footer}>
-        <p className={styles.version}>v1.0.0</p>
-        <p className={styles.status}>🟢 Connected</p>
+      <div className="sidebar-footer">
+        <div className="connection-status">
+          <span className="status-dot green"></span>
+          <span>Connected</span>
+        </div>
       </div>
     </aside>
   );

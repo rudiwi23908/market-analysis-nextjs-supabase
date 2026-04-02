@@ -4,13 +4,12 @@ import React, { useState } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { CandlesPage } from "@/components/CandlesPage";
 import { MarketAnalysisPage } from "@/components/MarketAnalysisPage";
-import { DataAnalysisPage } from "@/components/DataAnalysisPage";
-import { MarketDataPage } from "@/components/MarketDataPage";
+import { SessionAnalysisPage } from "@/components/SessionAnalysisPage";
 import { DataManagementPage } from "@/components/DataManagementPage";
 import "./page.css";
 
 export default function Home() {
-  const [currentPage, setCurrentPage] = useState<string>("candles");
+  const [currentPage, setCurrentPage] = useState<string>("analysis");
 
   const renderPage = () => {
     switch (currentPage) {
@@ -18,14 +17,12 @@ export default function Home() {
         return <CandlesPage />;
       case "analysis":
         return <MarketAnalysisPage />;
-      case "data-analysis":
-        return <DataAnalysisPage />;
-      case "market-data":
-        return <MarketDataPage />;
+      case "session-analysis":
+        return <SessionAnalysisPage />;
       case "data-management":
         return <DataManagementPage />;
       default:
-        return <CandlesPage />;
+        return <MarketAnalysisPage />;
     }
   };
 
