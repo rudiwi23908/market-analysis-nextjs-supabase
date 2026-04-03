@@ -171,6 +171,7 @@ export function calculateADX(
 /**
  * Calculate ATR (Average True Range)
  */
+// ✅ KODE BENAR - Menggunakan Wilder's Smoothing
 export function calculateATR(
   highs: number[],
   lows: number[],
@@ -179,17 +180,26 @@ export function calculateATR(
 ): number {
   if (highs.length < period + 1) return 0;
 
-  let trSum = 0;
-  for (let i = highs.length - period; i < highs.length; i++) {
-    const trueRange = Math.max(
+  // Hitung True Range untuk setiap candle
+  const trueRanges: number[] = [];
+  for (let i = 1; i < highs.length; i++) {
+    const tr = Math.max(
       highs[i] - lows[i],
       Math.abs(highs[i] - closes[i - 1]),
       Math.abs(lows[i] - closes[i - 1]),
     );
-    trSum += trueRange;
+    trueRanges.push(tr);
   }
 
-  return trSum / period;
+  // Initial ATR = average of first 'period' true ranges
+  let atr = trueRanges.slice(0, period).reduce((a, b) => a + b, 0) / period;
+
+  // Wilder's Smoothing for the rest
+  for (let i = period; i < trueRanges.length; i++) {
+    atr = (atr * (period - 1) + trueRanges[i]) / period;
+  }
+
+  return atr;
 }
 
 /**

@@ -28,7 +28,9 @@
   border: 1px solid #334155;
   padding: 18px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .card:hover {
@@ -769,11 +771,11 @@
     grid-template-columns: 1fr 1fr; /* Allow 2 columns for stats on mobile */
     gap: 10px;
   }
-  
+
   .statItem {
     padding: 10px;
   }
-  
+
   .statValue {
     font-size: 16px;
   }
@@ -786,19 +788,19 @@
     grid-template-columns: 1fr 1fr; /* 2 columns usually ok */
     gap: 8px;
   }
-  
+
   /* Trading Levels */
   .tradingLevels {
     grid-template-columns: 1fr; /* Stack levels */
   }
-  
+
   .levelItem {
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
     padding: 10px;
   }
-  
+
   .levelLabel {
     margin-bottom: 0;
   }
@@ -853,5 +855,27 @@
   /* Action Plan */
   .actionPlan {
     padding: 16px;
+  }
+}
+
+.liveBadge {
+  font-size: 0.6rem;
+  background: #ef4444;
+  color: white;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-left: 8px;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.6;
   }
 }

@@ -53,6 +53,43 @@ function detectDataGaps(
   };
 }
 
+/**
+ * Fetch real-time price from 1m timeframe (always the most recent)
+ */
+async function fetchRealTimePrice(symbol: string): Promise<{
+  price: number;
+  timestamp: string;
+  isLive: boolean;
+}> {
+  try {
+    const { data, error } = await supabase
+      .from("candles")
+      .select("close, open_time")
+      .eq("symbol", symbol)
+      .eq("timeframe", "1m")
+      .order("open_time", { ascending: false })
+      .limit(1);
+
+    if (error || !data || data.length === 0) {
+      console.error("Failed to fetch real-time price:", error);
+      return { price: 0, timestamp: "", isLive: false };
+    }
+
+    const now = Date.now();
+    const candleTime = new Date(data[0].open_time).getTime();
+    const isLive = now - candleTime < 2 * 60 * 1000; // Within 2 minutes = live
+
+    return {
+      price: parseFloat(data[0].close),
+      timestamp: data[0].open_time,
+      isLive,
+    };
+  } catch (err) {
+    console.error("Error fetching real-time price:", err);
+    return { price: 0, timestamp: "", isLive: false };
+  }
+}
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ symbol: string }> },
@@ -74,6 +111,7 @@ export async function GET(
     };
     const limit = requiredCounts[timeframe] || 500;
 
+    // Fetch candles untuk analysis (sesuai timeframe yang dipilih)
     const { data: candlesRaw, error } = await supabase
       .from("candles")
       .select("*")
@@ -97,12 +135,26 @@ export async function GET(
       );
     }
 
+    // 🔥 FETCH REAL-TIME PRICE dari timeframe 1m
+    const realTimePrice = await fetchRealTimePrice(symbol);
+
+    // Hitung indicators dengan data candles
     const analysis = calculateAllIndicators(candles);
     const gapInfo = detectDataGaps(candles, timeframe);
+
+    // 🔥 OVERRIDE current_price dengan real-time price
+    // Jika real-time price gagal fetch, fallback ke candle terakhir
+    const finalCurrentPrice =
+      realTimePrice.price > 0
+        ? realTimePrice.price
+        : parseFloat(candles[candles.length - 1].close);
 
     return NextResponse.json({
       symbol,
       timeframe,
+      current_price: finalCurrentPrice, // ← REAL-TIME dari 1m!
+      is_live: realTimePrice.isLive,
+      realtime_timestamp: realTimePrice.timestamp,
       data_start_time: new Date(candles[0].open_time).toISOString(),
       data_end_time: new Date(
         candles[candles.length - 1].close_time,
